@@ -20,6 +20,7 @@ MODEL_DIR = Path(os.environ.get("QALQAN_MODEL_DIR", _CUR if _CUR.exists() else R
 if not MODEL_DIR.exists() and (Path(__file__).parent / "model").exists():
     MODEL_DIR = Path(__file__).parent / "model"           # раскладка для Hugging Face Space
 RULE_TH = 0.6
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"   # детектор: 15 мс на T4, ~230 мс на процессоре
 
 # цвета: первые два слота эталонной палитры (проверены валидатором), порог — приглушённый
 C_MODEL, C_RULES, C_MUTED, C_TEXT2 = "#2a78d6", "#eb6834", "#8a8983", "#52514e"
@@ -28,15 +29,17 @@ C_MODEL, C_RULES, C_MUTED, C_TEXT2 = "#2a78d6", "#eb6834", "#8a8983", "#52514e"
 @st.cache_resource(show_spinner="Загружаю модель…")
 def load():
     torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
-    model, tok, meta = D.load_trained(MODEL_DIR)
-    return model, D.PrefixEncoder(tok, meta["max_len"]), meta
+    model, tok, meta = D.load_trained(MODEL_DIR, device=DEVICE)
+    enc = D.PrefixEncoder(tok, meta["max_len"])
+    score_last(model, enc, [{"speaker": "caller", "text": "Алло"}])   # прогрев: первая реплика не ждёт
+    return model, enc, meta
 
 
 @torch.inference_mode()
 def score_last(model, enc, turns):
     """p_t для последней реплики: модель видит весь разговор до неё включительно."""
     ids = enc.prefixes(turns)[-1]
-    x = torch.tensor([ids])
+    x = torch.tensor([ids], device=DEVICE)
     logits = model(input_ids=x, attention_mask=torch.ones_like(x)).logits
     return float(torch.softmax(logits.float(), -1)[0, 1])
 

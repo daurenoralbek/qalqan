@@ -1,24 +1,42 @@
 """Қалқан — страница «Живой звонок»: звук → текст → риск в реальном времени (см. live.py)."""
 
+import os
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import streamlit as st
+import torch
 
+import browser_mic as BM
 import live as L
-from common import D, MODEL_DIR, RULE_TH, load, redflags, risk_chart, score_last
+from common import D, DEVICE, MODEL_DIR, RULE_TH, load, redflags, risk_chart, score_last
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGS = Path(__file__).parent / "live_logs"            # расшифровки — только локально (.gitignore)
 AUDIO_DIRS = [Path(__file__).parent / "audio", ROOT / "data" / "external" / "raw" / "youtube_ru"]
 LANGS = {"русский": "ru", "казахский": "kk", "авто — вдвое медленнее": None}
+AUDIO_EXTS = (".wav", ".mp3", ".m4a", ".ogg", ".opus", ".flac", ".webm", ".aac")
 SILENT_DB = -85.0                                      # ниже — микрофон фактически молчит
+GPU = DEVICE == "cuda"
+GPU_NAME = torch.cuda.get_device_name(0) if GPU else ""
+# приложение запущено не на этом компьютере (Colab): микрофона у сервера нет, звук — из браузера
+REMOTE = "QALQAN_AUDIO_WS" in os.environ
+SRC_LOCAL, SRC_BROWSER, SRC_FILE = "Микрофон этого компьютера", "Микрофон в браузере", "Аудиофайл (как по линии)"
 
 
 @st.cache_resource(show_spinner="Загружаю распознавание речи (первый раз — до минуты)…")
 def load_asr(name):
-    return L.make_asr(ENGINES[name], threads=4)
+    asr = L.make_asr(ENGINES[name], threads=4)
+    asr(np.zeros(L.SR, np.float32), "ru", None)        # прогрев: иначе первая реплика ждёт инициализации (на GPU ~1 с)
+    return asr
+
+
+@st.cache_resource(show_spinner=False)
+def audio_hub():
+    """Приёмник звука из браузера — один на процесс (browser_mic.py)."""
+    return BM.Hub()
 
 
 @st.cache_data(ttl=120, show_spinner=False)
@@ -33,9 +51,20 @@ ENGINES = {}                                           # подпись в ин�
 
 
 def cached_engines():
-    """Только модели, уже лежащие в кэше: ничего не скачиваем без спроса."""
+    """Только модели, уже лежащие в кэше: ничего не скачиваем без спроса.
+    На сервере с GPU (Colab) — все: там они скачиваются на стороне сервера и успевают
+    в реальном времени (время — реплика 4 с на T4, kaggle/asr_gpu_bench.py)."""
     hub = Path.home() / ".cache" / "huggingface" / "hub"
     kk_turbo = ROOT / "models" / "asr" / "kazakh-turbo-ct2"
+    if GPU:
+        ENGINES.clear()
+        ENGINES.update({"NVIDIA kk+ru — 0,03 с, двуязычная": "nemo",
+                        "Whisper large-v3-turbo — 0,33 с, точнее на русском": "large-v3-turbo",
+                        "Whisper large-v3 — 0,57 с": "large-v3",
+                        "Whisper small — 0,13 с, слаба на казахском": "small"})
+        if kk_turbo.exists():
+            ENGINES["Казахская Whisper turbo — 0,32 с"] = str(kk_turbo)
+        return list(ENGINES)
     known = [("models--OpenVoiceOS--stt_kk_ru_fastconformer_hybrid_large_onnx",
               "nemo", "NVIDIA kk+ru — быстрая, двуязычная"),
              ("models--Systran--faster-whisper-small", "small", "Whisper small"),
@@ -56,8 +85,7 @@ def cached_engines():
 
 
 def audio_files():
-    exts = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm"}
-    return [p for d in AUDIO_DIRS if d.exists() for p in sorted(d.iterdir()) if p.suffix.lower() in exts]
+    return [p for d in AUDIO_DIRS if d.exists() for p in sorted(d.iterdir()) if p.suffix.lower() in AUDIO_EXTS]
 
 
 def start_session(source, asr_name, language, min_silence_ms):
@@ -88,36 +116,62 @@ acc = meta["accumulator"]
 
 with st.sidebar:
     st.header("Живой звонок")
-    kind = st.radio("Источник звука", ["Микрофон", "Аудиофайл (как по линии)"],
-                    help="Микрофон: телефон на громкой связи рядом с ноутбуком. "
-                         "Аудиофайл проигрывается с реальной скоростью — как будто звонок идёт сейчас.")
+    kinds = [SRC_BROWSER, SRC_FILE] if REMOTE else [SRC_LOCAL, SRC_BROWSER, SRC_FILE]
+    kind = st.radio("Источник звука", kinds,
+                    help="Телефон на громкой связи рядом с компьютером. «Микрофон в браузере» — звук "
+                         "берёт браузер и передаёт туда, где запущено приложение (нужно, если оно "
+                         "работает в облаке, напр. в Colab). Аудиофайл проигрывается с реальной "
+                         "скоростью — как будто звонок идёт сейчас.")
     source = None
-    if kind == "Микрофон":
+    if kind == SRC_BROWSER:
+        hub = audio_hub()
+        if hub.error:
+            st.error(f"Приёмник звука не запустился: {hub.error}")
+        else:
+            # виджет стоит сразу под переключателем: его место на странице не меняется,
+            # и при перезапуске скрипта (кнопка «Старт») браузер не перезагружает его
+            st.iframe(BM.widget_html(), height=68)
+            source = BM.BrowserMicSource(hub)
+    elif kind == SRC_LOCAL:
         devs = mics()
         if devs:
             dev = st.selectbox("Микрофон", devs)
             source = L.MicSource(dev)
         else:
-            st.error("Микрофоны не найдены.")
+            st.error("Микрофоны не найдены — выберите «Микрофон в браузере».")
     else:
+        up = st.file_uploader("Загрузить запись", type=[e[1:] for e in AUDIO_EXTS],
+                              help="Запись звонка или голосовое сообщение. Файл сохраняется в "
+                                   f"{AUDIO_DIRS[0].relative_to(ROOT)} на машине, где запущено приложение.")
+        chosen = None
+        if up is not None:
+            AUDIO_DIRS[0].mkdir(exist_ok=True)
+            chosen = AUDIO_DIRS[0] / Path(up.name).name
+            if not chosen.exists() or chosen.stat().st_size != up.size:
+                chosen.write_bytes(up.getvalue())
         files = audio_files()
         if files:
             f = st.selectbox("Файл", files, format_func=lambda p: p.name,
+                             index=files.index(chosen) if chosen in files else 0,
                              help=f"Файлы из {AUDIO_DIRS[0].relative_to(ROOT)} (свои записи) "
                                   "и из внешнего теста, если он скачан.")
             start_s = st.number_input("Начать с секунды", 0, 3600, 0, 5)
             source = ("file", f, start_s)
         else:
-            st.info(f"Положите аудиофайл в {AUDIO_DIRS[0].relative_to(ROOT)}.")
+            st.info("Загрузите запись выше.")
     asr_name = st.selectbox("Распознавание речи", cached_engines(),
-                            help="NVIDIA kk+ru обучена сразу на казахском и русском, язык выбирать не нужно "
-                                 "и работает быстрее всех (~0,3 с на фразу). Модели Whisper на этом "
-                                 "процессоре тратят от 2 с (small) до 20 с (large-v3) на фразу.")
+                            help=("Время — на реплику 4 с на видеокарте. NVIDIA kk+ru обучена сразу на "
+                                  "казахском и русском, язык выбирать не нужно; на телефонном звуке она "
+                                  "лучшая для казахского. Whisper large-v3/turbo вдвое реже ошибаются на "
+                                  "русском. Первый выбор модели — загрузка до пары минут.") if GPU else
+                                 ("NVIDIA kk+ru обучена сразу на казахском и русском, язык выбирать не нужно "
+                                  "и работает быстрее всех (~0,4 с на фразу). Модели Whisper на этом "
+                                  "процессоре тратят от 2 с (small) до 20 с (large-v3) на фразу."))
     is_whisper = ENGINES.get(asr_name, "small") != "nemo"
     lang = LANGS[st.selectbox("Язык разговора", list(LANGS), disabled=not is_whisper,
                               help="Только для Whisper: автоопределение прогоняет распознавание дважды. "
                                    "Двуязычной модели язык указывать не нужно.")] if is_whisper else None
-    min_sil = st.slider("Пауза, после которой реплика закончилась, мс", 300, 1200, 600, 50,
+    min_sil = st.slider("Пауза, после которой реплика закончилась, мс", 300, 1200, 400, 50,
                         help="Меньше — быстрее тревога, но фразы чаще рвутся на части.")
 
     c1, c2 = st.columns(2)
@@ -136,11 +190,13 @@ with st.sidebar:
     th = st.slider("Порог тревоги модели", 0.30, 0.99, float(round(acc["threshold"], 2)), 0.01,
                    help="По умолчанию — порог, выбранный на валидации (FPR ≤ 5%).")
     show_rules = st.checkbox("Показывать правила (красные флаги)", value=True)
-    st.caption(f"Модель: {MODEL_DIR.name} · распознавание: {asr_name}, локально. "
-               "Звук не сохраняется; расшифровка пишется только в demo/live_logs.")
+    where = f"видеокарта {GPU_NAME}" if GPU else "процессор"
+    st.caption(f"Модель: {MODEL_DIR.name} · распознавание: {asr_name} · вычисления: {where}. "
+               "Звук не сохраняется; расшифровка пишется только в demo/live_logs "
+               "на машине, где запущено приложение.")
 
 st.title("🎙️ Живой звонок")
-st.markdown("Телефон на **громкой связи** рядом с ноутбуком — Қалқан слушает разговор, распознаёт речь "
+st.markdown("Телефон на **громкой связи** рядом с компьютером — Қалқан слушает разговор, распознаёт речь "
             "и после каждой фразы пересчитывает риск. Кто говорит, модели знать не нужно.")
 
 
@@ -164,11 +220,25 @@ def live_panel():
             st_line += f" · распознаю (в очереди {snap['backlog']})"
         st_line += f" · уровень {snap['level_db']:.0f} дБ"
     st.markdown(st_line)
-    if (s.running and isinstance(ss.get("live_source"), L.MicSource) and snap["elapsed"] > 4
+    src, hs = ss.get("live_source"), None
+    if isinstance(src, BM.BrowserMicSource) and s.running:
+        hs = src.hub.status()
+        if not hs["connected"]:
+            st.warning("Браузер не передаёт звук: нажмите слева «🎙 Включить микрофон» и разрешите "
+                       "доступ к микрофону.")
+        elif hs["rtt_s"] is not None:
+            st.caption(f"Звук идёт из браузера · микрофон {hs['rate']} Гц · сеть туда-обратно "
+                       f"{hs['rtt_s'] * 1000:.0f} мс (задержка ниже считается от прихода звука на сервер)")
+    if (s.running and isinstance(src, (L.MicSource, BM.BrowserMicSource)) and snap["elapsed"] > 4
             and snap["level_db"] < SILENT_DB):
-        st.warning("Микрофон отдаёт тишину. Проверьте, что он не выключен, и что Windows разрешает "
-                   "доступ: Параметры → Конфиденциальность и защита → Микрофон → «Разрешить классическим "
-                   "приложениям доступ к микрофону».")
+        if isinstance(src, BM.BrowserMicSource):
+            if hs and hs["connected"]:
+                st.warning("Микрофон браузера отдаёт тишину. Проверьте, какой микрофон выбран "
+                           "(значок микрофона в адресной строке) и что он не выключен.")
+        else:
+            st.warning("Микрофон отдаёт тишину. Проверьте, что он не выключен, и что Windows разрешает "
+                       "доступ: Параметры → Конфиденциальность и защита → Микрофон → «Разрешить классическим "
+                       "приложениям доступ к микрофону».")
 
     if not turns:
         st.caption("Реплики появятся здесь после первой паузы в речи.")

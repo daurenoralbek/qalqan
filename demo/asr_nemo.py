@@ -25,19 +25,50 @@ N_FFT, WIN, HOP, N_MELS, PREEMPH = 512, 400, 160, 80, 0.97
 LOG_GUARD = 2.0 ** -24
 
 
-class NemoASR:
-    """CTC-распознавание: казахский и русский одной моделью, без выбора языка."""
+def cuda_available() -> bool:
+    """GPU-сборка onnxruntime и видеокарта. torch импортируется заранее: он подгружает
+    CUDA/cuDNN из pip-пакетов, которые нужны onnxruntime."""
+    try:
+        import onnxruntime as ort
+        if "CUDAExecutionProvider" not in ort.get_available_providers():
+            return False
+        import torch
+        return torch.cuda.is_available()
+    except Exception:                                   # noqa: BLE001
+        return False
 
-    def __init__(self, quant: str = "int8", threads: int = 4, model_dir: Optional[str] = None):
+
+class NemoASR:
+    """CTC-распознавание: казахский и русский одной моделью, без выбора языка.
+
+    quant=None — выбрать самому: int8 на процессоре (быстрее вдвое), fp32 на GPU
+    (int8-операции на видеокарте только мешают)."""
+
+    def __init__(self, quant: Optional[str] = None, threads: int = 4, model_dir: Optional[str] = None,
+                 device: str = "auto"):
         import onnxruntime as ort
         from huggingface_hub import snapshot_download
 
+        if device == "auto":
+            device = "cuda" if cuda_available() else "cpu"
+        if quant is None:
+            quant = "" if device == "cuda" else "int8"
         d = Path(model_dir) if model_dir else Path(snapshot_download(
             REPO, allow_patterns=[f"*.{quant}.onnx" if quant else "model.onnx", "vocab.txt", "config.json"]))
         onnx = next(d.glob(f"*.{quant}.onnx")) if quant else d / "model.onnx"
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = threads
-        self.sess = ort.InferenceSession(str(onnx), sess_options=opts, providers=["CPUExecutionProvider"])
+        if device == "cuda":
+            if hasattr(ort, "preload_dlls"):
+                ort.preload_dlls()
+            # HEURISTIC: иначе cuDNN заново перебирает алгоритмы свёртки для каждой новой
+            # длины реплики, и первая фраза каждой длины идёт секунды
+            providers = [("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC"}),
+                         "CPUExecutionProvider"]
+        else:
+            providers = ["CPUExecutionProvider"]
+        self.sess = ort.InferenceSession(str(onnx), sess_options=opts, providers=providers)
+        self.device = "cuda" if self.sess.get_providers()[0] == "CUDAExecutionProvider" else "cpu"
         self.name = f"nemo-kk-ru{'-' + quant if quant else ''}"
         self.vocab = {}
         for line in (d / "vocab.txt").read_text(encoding="utf-8").splitlines():

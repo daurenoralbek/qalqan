@@ -41,7 +41,7 @@ def main():
     ap.add_argument("--asr", default="nemo", help="nemo (kk+ru) или модель Whisper: small, medium, large-v3…")
     ap.add_argument("--asr-threads", type=int, default=4)
     ap.add_argument("--torch-threads", type=int, default=4)
-    ap.add_argument("--min-silence-ms", type=int, default=600)
+    ap.add_argument("--min-silence-ms", type=int, default=400)
     ap.add_argument("--model-dir", default=None, help="по умолчанию — как в демо (common.MODEL_DIR)")
     ap.add_argument("--out", default=None)
     ap.add_argument("--keep-text", action="store_true",

@@ -1,5 +1,5 @@
 # зависимости демо (локально и для Hugging Face Space)
-streamlit>=1.40
+streamlit>=1.64        # st.iframe (виджет микрофона в браузере)
 altair>=5
 pandas
 torch
@@ -10,4 +10,5 @@ peft>=0.13
 av>=13                 # захват микрофона и чтение записей
 onnxruntime>=1.18      # двуязычная модель NVIDIA kk+ru (demo/asr_nemo.py)
 huggingface-hub>=0.30  # её загрузка с Hugging Face
-faster-whisper>=1.1    # необязательно: модели Whisper как альтернативный движок
+faster-whisper>=1.1    # детектор пауз Silero VAD; модели Whisper — альтернативный движок
+websockets>=13        # звук из браузера на сервер (demo/browser_mic.py)

@@ -85,7 +85,7 @@ def rates(hyp: str, ref: str):
     return wer, cer, len(rw)
 
 
-def utterances(path, min_silence_ms=600):
+def utterances(path, min_silence_ms=400):
     """Реплики ровно так, как их видит живой режим."""
     audio = L.load_audio(path)
     seg = L.Segmenter(min_silence_ms=min_silence_ms)

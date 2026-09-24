@@ -55,3 +55,4 @@ models/v31/*
 !models/v31/xlmr-lora-s42/*
 !models/v31/xlmr-lora-s42/*.safetensors
 models/v31/xlmr-lora-s42/preds/
+colab/build/

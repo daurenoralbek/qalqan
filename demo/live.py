@@ -125,6 +125,31 @@ class FileSource:
 # ─────────────────────────────────────────────────────────────────────────
 # VAD: поток → реплики
 # ─────────────────────────────────────────────────────────────────────────
+class StreamVAD:
+    """Silero VAD для потока: память LSTM и 64 отсчёта контекста переходят из вызова
+    в вызов. get_vad_model()(audio) из faster-whisper обнуляет их на каждом вызове —
+    это верно для целого файла, но в живом режиме звук приходит кусками по 20–60 мс,
+    и каждый кадр оценивался без истории: вероятность речи расходилась с правильной
+    в среднем на 0,5, паузы терялись, начало фразы срезалось. Здесь результат
+    не зависит от нарезки и совпадает с разметкой целого файла."""
+    CTX = 64
+
+    def __init__(self):
+        from faster_whisper.vad import get_vad_model
+        self.session = get_vad_model().session
+        self.h = np.zeros((1, 1, 128), np.float32)
+        self.c = np.zeros((1, 1, 128), np.float32)
+        self.ctx = np.zeros(self.CTX, np.float32)
+
+    def __call__(self, chunk: np.ndarray) -> np.ndarray:
+        frames = chunk.reshape(-1, FRAME).astype(np.float32)
+        prev = np.vstack([self.ctx[None], frames[:-1, -self.CTX:]])
+        x = np.concatenate([prev, frames], axis=1)
+        p, self.h, self.c = self.session.run(None, {"input": x, "h": self.h, "c": self.c})
+        self.ctx = frames[-1, -self.CTX:].copy()
+        return np.asarray(p).reshape(-1)
+
+
 @dataclass
 class Utterance:
     audio: np.ndarray
@@ -138,10 +163,11 @@ class Segmenter:
     """Режет поток на реплики по паузам. Хранит звук только с начала текущей
     реплики (минус отступ), поэтому память и время не растут с длиной звонка."""
 
-    def __init__(self, on_speech: float = 0.5, off_speech: float = 0.35, min_silence_ms: int = 600,
+    # пауза 400 мс: с правильным VAD (StreamVAD) даёт столько же реплик, сколько прежние 600 мс,
+    # но режет по настоящим паузам; на 4 реальных звонках тревога раньше в 3 из 4
+    def __init__(self, on_speech: float = 0.5, off_speech: float = 0.35, min_silence_ms: int = 400,
                  min_speech_ms: int = 350, max_utt_s: float = 12.0, pad_ms: int = 150):
-        from faster_whisper.vad import get_vad_model
-        self.vad = get_vad_model()
+        self.vad = StreamVAD()
         self.on, self.off = on_speech, off_speech
         self.min_sil = int(min_silence_ms / 1000 / FRAME_S)
         self.min_speech = int(min_speech_ms / 1000 / FRAME_S)
@@ -215,17 +241,29 @@ class Segmenter:
 # ─────────────────────────────────────────────────────────────────────────
 # Распознавание и детектор
 # ─────────────────────────────────────────────────────────────────────────
-class ASR:
-    """faster-whisper на процессоре. Замер на Intel Core Ultra 7 255U (2 производительных
-    ядра из 12), фраза 6 с: small — 2,1 с, large-v3-turbo — 11 с, large-v3 — ещё медленнее.
-    Автоопределение языка прогоняет кодировщик второй раз и удваивает время, поэтому
-    язык разговора лучше задать. Больше 4 потоков на таком процессоре не помогает."""
+def cuda_available() -> bool:
+    """Есть ли видеокарта, которую видит CTranslate2 (Whisper)."""
+    try:
+        import ctranslate2
+        return ctranslate2.get_cuda_device_count() > 0
+    except Exception:                                 # noqa: BLE001
+        return False
 
-    def __init__(self, model: str = "small", compute_type: str = "int8", cpu_threads: int = 4,
-                 beam_size: int = 1):
+
+class ASR:
+    """faster-whisper. На процессоре (Intel Core Ultra 7 255U, фраза 6 с): small — 2,1 с,
+    large-v3-turbo — 11 с. На видеокарте T4 реплика 4 с: small — 0,13 с, turbo — 0,33 с,
+    large-v3 — 0,57 с (kaggle/asr_gpu_bench.py). Автоопределение языка прогоняет
+    кодировщик второй раз и удваивает время, поэтому язык разговора лучше задать."""
+
+    def __init__(self, model: str = "small", compute_type: Optional[str] = None, cpu_threads: int = 4,
+                 beam_size: int = 1, device: str = "auto"):
         from faster_whisper import WhisperModel
-        self.name, self.beam = model, beam_size
-        self.model = WhisperModel(model, device="cpu", compute_type=compute_type, cpu_threads=cpu_threads)
+        if device == "auto":
+            device = "cuda" if cuda_available() else "cpu"
+        compute_type = compute_type or ("float16" if device == "cuda" else "int8")
+        self.name, self.beam, self.device = model, beam_size, device
+        self.model = WhisperModel(model, device=device, compute_type=compute_type, cpu_threads=cpu_threads)
 
     def __call__(self, audio: np.ndarray, language: Optional[str] = None, prompt: Optional[str] = None):
         segs, info = self.model.transcribe(
@@ -239,10 +277,11 @@ class ASR:
 
 def make_asr(engine: str, threads: int = 4, beam_size: int = 1):
     """Движок распознавания по имени: nemo — двуязычная CTC-модель NVIDIA
-    (казахский + русский, ~0,3 с на фразу), остальное — модели Whisper."""
+    (казахский + русский; реплика 4 с — 0,4 с на процессоре, 0,03 с на GPU),
+    остальное — модели Whisper. Видеокарта используется сама, если она есть."""
     if engine.startswith("nemo"):
         import asr_nemo
-        return asr_nemo.NemoASR(quant="int8" if engine == "nemo" else "", threads=threads)
+        return asr_nemo.NemoASR(quant=None if engine == "nemo" else "", threads=threads)
     return ASR(engine, cpu_threads=threads, beam_size=beam_size)
 
 
