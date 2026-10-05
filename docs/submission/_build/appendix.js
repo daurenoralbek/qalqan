@@ -70,7 +70,7 @@ function build() {
   c.push(new Paragraph({ spacing: { after: 60 }, children: [r("Қалқан", { size: 52, bold: true, color: BLUE })] }));
   c.push(P([["Техническое приложение к заявке", { size: 30, bold: true }]], { after: 60 }));
   c.push(P([["Инкрементальный детектор мошеннических звонков на казахском, русском и смешанной речи", { size: 24, color: INK2 }]]));
-  c.push(P([["Автор: ", { bold: true }], "[ФИО], [курс, образовательная программа], SDU University · Трек AI for Finance · 2026"]));
+  c.push(P([["Автор: ", { bold: true }], "Dauren Oralbek, 4 курс, Statistics and Data Science, SDU University · Научный руководитель: Kuralay Apseit, координатор программы (преподаватель) · Трек AI for Finance · 2026"]));
   c.push(new Paragraph({ spacing: { after: 100 }, children: [r("Репозиторий: ", { bold: true }),
     new ExternalHyperlink({ link: "https://github.com/daurenoralbek/qalqan",
       children: [new TextRun({ text: "github.com/daurenoralbek/qalqan", font: FONT, size: 21, color: BLUE, underline: {} })] })] }));
@@ -91,7 +91,7 @@ function build() {
 
   // 2
   c.push(H1("2. Данные"));
-  c.push(H2("2.1. Синтетический корпус Қалқан (v2)"));
+  c.push(H2("2.1. Синтетический корпус Қалқан (v3.1)"));
   c.push(P("Реальные записи звонков клиентов опубликовать нельзя, поэтому корпус порождается из документированной таксономии " +
     "(методика TeleAntiFraud-28k, arXiv:2503.24115). Каждая мошенническая схема привязана к публикации ведомства РК 2026 года " +
     "(НБ РК, Генпрокуратура, МВД, ЕНПФ, Минздрав, АФМ, полиция); персональных данных в корпусе нет."));

@@ -45,7 +45,7 @@ async function iconCircle(slide, Comp, x, y, d, bg, fg) {
   const pres = new pptxgen();
   pres.layout = "LAYOUT_WIDE";                   // 13.33 × 7.5 in
   pres.title = "Қалқан — детектор мошеннических звонков";
-  pres.author = "[ФИО], SDU University";
+  pres.author = "Dauren Oralbek, SDU University";
 
   // ── 1. Титул ─────────────────────────────────────────────────────
   {
@@ -57,7 +57,7 @@ async function iconCircle(slide, Comp, x, y, d, bg, fg) {
       { x: 0.9, y: 3.0, w: 11.2, h: 1.1, fontSize: 28, color: C.white });
     T(s, "Казахский · русский · смешанная речь   |   XLM-RoBERTa + LoRA   |   федеративное обучение",
       { x: 0.9, y: 4.25, w: 11.5, h: 0.5, fontSize: 18, color: "BFD4F2" });
-    T(s, "[ФИО], [курс, образовательная программа] · SDU University\nТрек AI for Finance · Республиканский конкурс АБРК / КБТУ / NU, 2026",
+    T(s, "Dauren Oralbek, 4 курс, Statistics and Data Science · SDU University · руководитель — Kuralay Apseit\nТрек AI for Finance · Республиканский конкурс АБРК / КБТУ / NU, 2026",
       { x: 0.9, y: 5.9, w: 11.5, h: 0.9, fontSize: 14, color: "BFD4F2" });
     s.addNotes("Здравствуйте. Проект «Қалқан» — по-казахски «щит». Это система, которая слушает телефонный разговор " +
       "и предупреждает человека о мошенничестве во время звонка — до того, как он продиктует код из SMS или переведёт деньги.");
@@ -410,7 +410,7 @@ async function iconCircle(slide, Comp, x, y, d, bg, fg) {
         "Вычитка казахского фразобанка носителем — ~40 часов",
         "Интеграция с антифродом банка — силами банка"]],
       [fa.FaUserShield, "Команда и запрос", [
-        "[ФИО] — ML, данные, разработка (SDU University)",
+        "Dauren Oralbek — ML, данные, разработка (4 курс, Statistics and Data Science); руководитель — Kuralay Apseit",
         "Нужны: банк-партнёр с обезличенными звонками, эксперт антифрода, наставник",
         "Партнёр конкурса ISSAI — казахский ASR и LLM"]],
     ];

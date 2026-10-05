@@ -61,7 +61,7 @@ const RU = {
   title: "Қалқан — щит от телефонного мошенничества",
   sub: "Детектор, который предупреждает во время звонка — до того, как человек продиктует код. " +
        "Казахский, русский и смешанная речь. Трек AI for Finance.",
-  author: "Автор: [ФИО], [курс, образовательная программа], SDU University · Репозиторий: github.com/daurenoralbek/qalqan",
+  author: "Автор: Dauren Oralbek, 4 курс, Statistics and Data Science, SDU University · Руководитель: Kuralay Apseit · Репозиторий: github.com/daurenoralbek/qalqan",
   blocks: [
     ["Проблема", [
       p(["По данным Антифрод-центра Национального Банка РК (на 01.01.2026) — ",
@@ -94,7 +94,7 @@ const RU = {
         ["Тревога ДО целевого действия, отложенный тест", "85%", "36% — правила"],
         ["Ложные тревоги при том же recall, что у правил", "0.1%", "43% — правила"],
         ["Каждый банк видел не все схемы: общая модель (FedAvg), ROC AUC", "0.756", "0.59–0.71 — банк в одиночку"],
-        ["Живой звонок: от конца фразы до тревоги (процессор ноутбука)", "3,3 с", "—"],
+        ["Живой звонок: от конца фразы до тревоги (процессор ноутбука)", "1,1 с", "0,85 с — облачная видеокарта"],
       ], ["Показатель", "Қалқан", "Сравнение"]),
       p([["Честно: ", { bold: true }], "на самом трудном наборе — легитимный звонок на ту же тему, что и мошеннический, — " +
         "AUC пока 0.67; это главное направление доработки. Корпус переделывался трижды: каждый раз находился признак, " +
@@ -117,7 +117,7 @@ const EN = {
   title: "Qalqan — a shield against phone scams",
   sub: "A detector that warns during the call — before the victim reads out the code. " +
        "Kazakh, Russian and code-switched speech. Track: AI for Finance.",
-  author: "Author: [Full name], [year, programme], SDU University · Repository: github.com/daurenoralbek/qalqan",
+  author: "Author: Dauren Oralbek, 4th year, Statistics and Data Science, SDU University · Supervisor: Kuralay Apseit · Repository: github.com/daurenoralbek/qalqan",
   blocks: [
     ["Problem", [
       p(["The Anti-Fraud Centre of the National Bank of Kazakhstan recorded ", ["80,871 fraud-related incidents", { bold: true }],
@@ -150,7 +150,7 @@ const EN = {
         ["Alert BEFORE the target action, held-out test", "85%", "36% — rules"],
         ["False alarms at the same recall as the rules", "0.1%", "43% — rules"],
         ["Each bank saw only some schemes: shared model (FedAvg), ROC AUC", "0.756", "0.59–0.71 — bank alone"],
-        ["Live call: from end of phrase to alert (laptop CPU)", "3.3 s", "—"],
+        ["Live call: from end of phrase to alert (laptop CPU)", "1.1 s", "0.85 s — cloud GPU"],
       ], ["Metric", "Qalqan", "Baseline"]),
       p([["Honestly: ", { bold: true }], "on the hardest set — a genuine call on the same topic as the scam — " +
         "AUC is 0.67 so far; this is the main direction of further work. The corpus was rebuilt three times: each time we " +
