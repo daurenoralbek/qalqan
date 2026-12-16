@@ -3,7 +3,7 @@
 
 Берёт results/detector_eval_<model>.json (eval_detector.py) для набора моделей
 (по умолчанию xlmr-lora-s*), считает среднее и разброс по сидам и печатает
-таблицу в Markdown — её можно вставлять в карточку датасета и техприложение.
+таблицу в Markdown — её можно вставлять в карточку датасета.
 
     python summarize_detector.py --pattern "xlmr-lora-s*"
 """
