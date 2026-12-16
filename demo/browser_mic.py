@@ -48,7 +48,10 @@ class Hub:
         self.rtt_s = None                   # сеть туда-обратно (ping/pong WebSocket)
         self.last_audio = 0.0
         self.error = None
+        self.events: "queue.Queue[dict]" = queue.Queue()   # управляющие сообщения клиента (телефон)
+        self.client = None                  # "browser" / "android" — кто подключён
         self._ws = None
+        self._loop = None
         self._ready = threading.Event()
         threading.Thread(target=self._run, daemon=True, name="qalqan-audio-hub").start()
         self._ready.wait(5)
@@ -65,6 +68,7 @@ class Hub:
         from websockets.asyncio.server import serve
         async with serve(self._handler, "0.0.0.0", self.port, ping_interval=2, ping_timeout=20,
                          max_size=2 ** 20):
+            self._loop = asyncio.get_running_loop()
             self._ready.set()
             await asyncio.Future()
 
@@ -75,10 +79,21 @@ class Hub:
         resampler, rate = None, SR
         try:
             async for msg in ws:
-                if isinstance(msg, str):                  # {"rate": 48000} — первым сообщением
-                    rate = int(json.loads(msg).get("rate", SR))
-                    self.rate = rate
-                    resampler = _Resampler(rate) if rate != SR else None
+                if isinstance(msg, str):
+                    m = json.loads(msg)
+                    if "rate" in m:                       # {"rate": 48000} — первым сообщением
+                        rate = int(m["rate"])
+                        self.rate = rate
+                        resampler = _Resampler(rate) if rate != SR else None
+                        self.client = m.get("client", "browser")
+                    if "event" in m:                      # телефон: call_start / call_end
+                        if m["event"] == "call_start":    # копить звук сразу: сессия на сервере
+                            while not self.q.empty():     # стартует ~2 с, начало звонка не теряем
+                                self.q.get_nowait()
+                            self.listening = True
+                        elif m["event"] == "call_resume":  # переподключился посреди звонка
+                            self.listening = True
+                        self.events.put(m)
                     continue
                 x = np.frombuffer(msg, dtype="<i2").astype(np.float32) / 32768.0
                 if resampler is not None:
@@ -94,6 +109,15 @@ class Hub:
         finally:
             if self._ws is ws:
                 self._ws, self.connected = None, False
+                self.events.put({"event": "disconnected"})
+
+    def send(self, obj: dict) -> bool:
+        """Отправить подключённому клиенту JSON (риск, тревога) — из любого потока."""
+        ws, loop = self._ws, self._loop
+        if ws is None or loop is None:
+            return False
+        asyncio.run_coroutine_threadsafe(ws.send(json.dumps(obj, ensure_ascii=False)), loop)
+        return True
 
     # ── для страницы ────────────────────────────────────────────────────
     def status(self) -> dict:
@@ -122,11 +146,11 @@ class BrowserMicSource:
     realtime = True
     GAP_S = 1.0          # звук перестал приходить (вкладку закрыли, сеть) — считаем это тишиной
 
-    def __init__(self, hub: Hub):
-        self.hub = hub
+    def __init__(self, hub: Hub, keep_buffered: bool = False):
+        self.hub, self.keep_buffered = hub, keep_buffered
 
     def blocks(self, stop: threading.Event):
-        while not self.hub.q.empty():                     # старый звук до «Старта» не нужен
+        while not self.keep_buffered and not self.hub.q.empty():   # старый звук до «Старта» не нужен
             self.hub.q.get_nowait()
         self.hub.listening = True
         try:
