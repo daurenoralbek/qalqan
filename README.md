@@ -7,8 +7,7 @@ Kazakhstan actually speak. After every phrase it re-estimates the probability th
 scam and explains which manipulation tactic it heard.
 
 > Author: **Dauren Oralbek**, 4th-year Statistics and Data Science, SDU University (Almaty).
-> Supervisor: Kuralay Apseit. Built in 2026; submitted to the national student competition of
-> the Association of Banks of Kazakhstan (AI for Finance track).
+> Supervisor: Kuralay Apseit. Built in 2026.
 > Русская версия описания: [README.ru.md](README.ru.md).
 
 | | |
@@ -320,7 +319,7 @@ android/          Android app for live protection during a call
 kaggle/, colab/   GPU training and benchmarking notebooks
 models/v31/       trained LoRA adapter
 results/          all metrics as JSON
-docs/             dataset card (full methodology), competition documents
+docs/             dataset card (full methodology), demo screenshots
 ```
 
 ## 8. Limitations and next steps
