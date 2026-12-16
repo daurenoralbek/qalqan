@@ -1,45 +1,51 @@
-# Қалқан на телефоне
+# Qalqan on the phone
 
-Звонок на телефоне → приложение само включается и передаёт звук на ноутбук →
-модель на ноутбуке оценивает риск после каждой реплики → при высоком риске на
-телефон приходит уведомление «Высокий риск мошенничества».
+A call on the phone → the app starts by itself and streams the audio to the laptop →
+the model on the laptop re-estimates the risk after every phrase → when the risk crosses
+the threshold, the phone shows a notification: "High risk of fraud".
 
-**Почему так.** Обычному приложению Android 10+ во время звонка отдаёт тишину вместо
-звука с микрофона. Служба специальных возможностей — исключение: так работают
-приложения-диктофоны звонков. Поэтому Қалқан — служба специальных возможностей;
-экран она не читает. Голос собеседника слышен через громкую связь — **включайте её**.
-На iPhone такое невозможно в принципе.
+**Why it works this way.** Since Android 10, ordinary apps get silence instead of
+microphone audio while a call is in progress. An accessibility service is the exception —
+this is how call-recorder apps work. So Qalqan runs as an accessibility service; it does not
+read the screen. The other person's voice is captured through the speakerphone, so **turn
+speakerphone on**. On an iPhone this is not possible at all.
 
-## Ноутбук
+## Laptop
 
 ```bash
 python demo/phone_server.py
 ```
 
-Сервер напечатает адрес вида `ws://192.168.0.206:8766`. Windows спросит, разрешить ли
-Python доступ к сети, — разрешите для частных сетей. Телефон и ноутбук — в одной сети
-Wi-Fi (или ноутбук подключён к точке доступа телефона).
+The server prints an address such as `ws://192.168.0.206:8766`. Windows may ask whether
+Python may access the network — allow it for private networks. The phone and the laptop
+must be on the same Wi-Fi (or the laptop connected to the phone's hotspot).
 
-## Телефон (проверено на OPPO A78 5G и на эмуляторе Android 17)
+## Phone (tested on an OPPO A78 5G and the Android 17 emulator)
 
-1. Установить `Qalqan.apk` (разрешить установку из неизвестных источников).
-2. Открыть Қалқан → вписать адрес ноутбука → «Сохранить адрес».
-3. «Дать разрешения» — микрофон, телефон, уведомления. «Не ограничивать работу в фоне».
-4. Включить службу: Настройки → Дополнительные настройки → Специальные возможности →
-   Загруженные приложения → Қалқан → Вкл. Если переключатель серый: Настройки →
-   Приложения → Қалқан → ⋮ → «Разрешить ограниченные настройки», затем снова.
-   На OPPO ещё: Приложения → Қалқан → «Автозапуск» — включить.
-5. «Проверить связь с ноутбуком» — скажите что-нибудь: на ноутбуке появятся реплики.
-6. Настоящий звонок: ответить, **включить громкую связь**. В приложении должен
-   двигаться уровень звука. Если «тишина» (ниже −80 дБ) — выбрать другой «Источник
-   звука» и повторить.
+1. Install `Qalqan.apk` (allow installing from unknown sources).
+2. Open Qalqan → enter the laptop address → "Save address".
+3. "Grant permissions" — microphone, phone, notifications; then "Allow running in the background".
+4. Turn on the service: Settings → Additional settings → Accessibility → Downloaded apps →
+   Qalqan → On. If the switch is greyed out: Settings → Apps → Qalqan → ⋮ → "Allow restricted
+   settings", then try again. On OPPO also: Apps → Qalqan → Auto launch → On.
+5. "Test the connection to the laptop" — say something: turns appear on the laptop.
+6. A real call: answer it and **turn on speakerphone**. The audio level in the app should move.
+   If it shows "silence" (below −80 dB), choose another "Audio source" and call again.
 
-## Сборка
+## Build
 
 ```bash
 cd android
 ./gradlew assembleDebug        # → app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Нужны Android Studio (JDK в `jbr/`) и SDK; путь к SDK — в `local.properties`
-(`sdk.dir=C:/Users/<вы>/AppData/Local/Android/Sdk`).
+Requires Android Studio (its JDK in `jbr/`) and the Android SDK; the SDK path goes into
+`local.properties` (`sdk.dir=C:/Users/<you>/AppData/Local/Android/Sdk`).
+
+## Protocol
+
+The phone talks to `demo/phone_server.py` over a WebSocket: `{"rate": 16000, "client": "android"}`,
+`{"event": "call_start"}`, binary 16-bit PCM chunks of 40 ms, `{"event": "call_end"}`. After every
+turn the server sends back `{"type": "turn", "text", "risk", "alert", "threshold", "flags", "latency_s"}`;
+the first message with `alert: true` triggers the notification. If the connection drops mid-call,
+the app reconnects and continues the same call (`call_resume`).

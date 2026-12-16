@@ -22,7 +22,7 @@ scam and explains which manipulation tactic it heard.
 
 **A scam call** — a fake "tech support" caller (Russian). The model (blue) crosses the alarm threshold
 at turn 3, three turns before the caller asks the victim to read out a code; the keyword rules (orange)
-react only later. The dashed vertical line marks the request for the code.
+react only later. The vertical line marks the request for the code.
 
 ![Scam call: the model raises the alarm at turn 3, before the request for the code](docs/images/demo_scam_call.png)
 
@@ -32,8 +32,8 @@ conversation turns out to be ordinary, while the keyword rules raise a false ala
 
 ![Legitimate call: the model stays calm, the keyword rules raise a false alarm](docs/images/demo_legit_call.png)
 
-Both dialogues come from the held-out test set: the model never saw these phrasings. The interface is in
-Russian, the language of the target users.
+Both dialogues come from the held-out test set: the model never saw these phrasings. The calls are in
+Russian and Kazakh; each turn is shown with an English translation.
 
 ---
 
@@ -126,9 +126,10 @@ manufactured urgency. The other three (exploiting a real recent event, targeting
 anomaly) need context or audio.
 
 **How explanations are produced.** Next to the model's risk curve the interface shows, in plain
-language, which tactics were heard in each turn — for example *"Asks for the code from the SMS"* or
-*"Demands that you don't hang up"*. These explanations come from the transparent red-flag layer. They
-**do not** produce the model's decision; they tell the user *why the call looks dangerous*. Attributing
+language, which tactics were heard in each turn — for example *"Asks for the code from an SMS"* or
+*"Demands that you don't hang up"* — and points to the turn where the model's risk rose the most. The
+tactic names come from the transparent red-flag layer. They **do not** produce the model's decision;
+they tell the user *why the call looks dangerous*. Attributing
 the neural model's own decision to specific words (e.g. integrated gradients) is listed as future work.
 
 ## 3. Methodology

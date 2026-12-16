@@ -320,7 +320,7 @@ class LiveSession:
         self.q: "queue.Queue[Optional[Utterance]]" = queue.Queue()
         self.stop_ev = threading.Event()
         self.lock = threading.Lock()
-        self.status, self.error, self.busy = "запуск", None, False
+        self.status, self.error, self.busy = "starting", None, False
         self.started = time.time()
         self.t_capture = threading.Thread(target=self._capture, daemon=True)
         self.t_work = threading.Thread(target=self._work, daemon=True)
@@ -339,11 +339,11 @@ class LiveSession:
 
     def _capture(self):
         try:
-            self.status = "слушаю"
+            self.status = "listening"
             for block in self.source.blocks(self.stop_ev):
                 for u in self.seg.feed(block, time.time()):
                     self.q.put(u)
-            self.status = "звук закончился"
+            self.status = "audio ended"
         except Exception as e:                       # noqa: BLE001 — показать на странице
             self.error = f"{type(e).__name__}: {e}"
         finally:
@@ -386,7 +386,7 @@ class LiveSession:
                 self.error = f"{type(e).__name__}: {e}"
             finally:
                 self.busy = False
-        self.status = "остановлено" if self.stop_ev.is_set() else "готово"
+        self.status = "stopped" if self.stop_ev.is_set() else "done"
 
     @staticmethod
     def rules_flags(text):

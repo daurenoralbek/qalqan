@@ -21,9 +21,9 @@ object Notifier {
 
     fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH_LISTEN, "Қалқан слушает звонок",
+        nm.createNotificationChannel(NotificationChannel(CH_LISTEN, "Qalqan is listening to the call",
             NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
-        nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Тревога: мошенничество",
+        nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Alarm: fraud",
             NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 600, 250, 600, 250, 600)
@@ -40,7 +40,7 @@ object Notifier {
     fun listening(ctx: Context, text: String): Notification =
         Notification.Builder(ctx, CH_LISTEN)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Қалқан слушает звонок")
+            .setContentTitle("Qalqan is listening to the call")
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(openApp(ctx))
@@ -51,13 +51,13 @@ object Notifier {
     }
 
     fun alert(ctx: Context, risk: Double, phrase: String) {
-        val body = "Прервите разговор и перезвоните в банк по официальному номеру. " +
-            "Никому не называйте коды из SMS."
+        val body = "End the call and call your bank back on its official number. " +
+            "Never share SMS codes with anyone."
         val n = Notification.Builder(ctx, CH_ALERT)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Высокий риск мошенничества — ${(risk * 100).toInt()}%")
+            .setContentTitle("High risk of fraud — ${(risk * 100).toInt()}%")
             .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText("$body\n\n«$phrase»"))
+            .setStyle(Notification.BigTextStyle().bigText("$body\n\n\u201C$phrase\u201D"))
             .setCategory(Notification.CATEGORY_ALARM)
             .setColor(0xFFC62828.toInt())
             .setAutoCancel(true)
@@ -78,11 +78,11 @@ object Prefs {
     // Во время звонка прошивки по-разному отдают звук; VOICE_RECOGNITION чаще всего живой
     // и без шумоподавления разговора (которое вырезает голос собеседника из громкой связи).
     val SOURCES = linkedMapOf(
-        "Распознавание речи (рекомендуется)" to MediaRecorder.AudioSource.VOICE_RECOGNITION,
-        "Микрофон" to MediaRecorder.AudioSource.MIC,
-        "Камера" to MediaRecorder.AudioSource.CAMCORDER,
-        "Необработанный" to MediaRecorder.AudioSource.UNPROCESSED,
-        "Связь (с эхоподавлением)" to MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+        "Voice recognition (recommended)" to MediaRecorder.AudioSource.VOICE_RECOGNITION,
+        "Microphone" to MediaRecorder.AudioSource.MIC,
+        "Camcorder" to MediaRecorder.AudioSource.CAMCORDER,
+        "Unprocessed" to MediaRecorder.AudioSource.UNPROCESSED,
+        "Voice communication (echo cancelling)" to MediaRecorder.AudioSource.VOICE_COMMUNICATION,
     )
 
     fun url(ctx: Context): String =

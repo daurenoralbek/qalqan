@@ -73,7 +73,7 @@ def main():
     model_dir = args.model_dir or os.environ.get("QALQAN_MODEL_DIR", str(cur))
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.set_num_threads(4)
-    print("загружаю детектор и распознавание…", flush=True)
+    print("loading the detector and speech recognition…", flush=True)
     model, tok, meta = D.load_trained(model_dir, device=device)
     enc, acc = D.PrefixEncoder(tok, meta["max_len"]), meta["accumulator"]
     th = float(acc["threshold"])
@@ -89,12 +89,12 @@ def main():
 
     hub = BM.Hub(port=args.port)
     if hub.error:
-        sys.exit(f"не удалось открыть порт {args.port}: {hub.error}")
-    print(f"\nготово · детектор {Path(model_dir).name} на {device} · распознавание {args.asr} · порог {th:.2f}")
-    print("впишите в приложение на телефоне один из адресов:")
+        sys.exit(f"could not open port {args.port}: {hub.error}")
+    print(f"\nready · detector {Path(model_dir).name} on {device} · speech recognition {args.asr} · threshold {th:.2f}")
+    print("enter one of these addresses in the phone app:")
     for ip in local_ips():
         print(f"    ws://{ip}:{args.port}")
-    print("жду звонка…\n", flush=True)
+    print("waiting for a call…\n", flush=True)
 
     LOGS.mkdir(exist_ok=True)
     session, shown, alerted = None, 0, False
@@ -108,8 +108,8 @@ def main():
         session.stop()
         turns = session.snapshot()["turns"]
         lat = L.latency_summary(turns)
-        print(f"── звонок окончен ({reason}): {len(turns)} реплик, тревога: {'да' if alerted else 'нет'}"
-              + (f", задержка медиана {lat['median_s']:.1f} с" if lat else "") + "\n", flush=True)
+        print(f"── call ended ({reason}): {len(turns)} turns, alarm: {'yes' if alerted else 'no'}"
+              + (f", median delay {lat['median_s']:.1f} s" if lat else "") + "\n", flush=True)
         session = None
 
     while True:
@@ -120,9 +120,9 @@ def main():
         if ev:
             kind = ev.get("event")
             if kind == "call_start":
-                stop_session("новый звонок")
+                stop_session("new call")
                 lost_at = None
-                print(f"── звонок начался {ev.get('number') or ''} ({hub.client}, {hub.rate} Гц)", flush=True)
+                print(f"── call started {ev.get('number') or ''} ({hub.client}, {hub.rate} Hz)", flush=True)
                 session = L.LiveSession(
                     BM.BrowserMicSource(hub, keep_buffered=True), asr, score_fn=score,
                     accumulate=lambda p: D.accumulate(p, acc["mode"], acc["a"]),
@@ -132,29 +132,29 @@ def main():
                 shown, alerted = 0, False
             elif kind == "call_resume" and session is not None:
                 lost_at = None
-                print("   телефон переподключился, звонок продолжается", flush=True)
+                print("   phone reconnected, the call continues", flush=True)
             elif kind == "call_end":
-                stop_session("конец звонка")
+                stop_session("call ended")
                 lost_at = None
             elif kind == "disconnected" and session is not None:
                 lost_at = time.time()
-                print(f"   связь с телефоном потеряна — жду переподключения {GRACE_S:.0f} с", flush=True)
+                print(f"   lost the phone — waiting {GRACE_S:.0f} s for it to reconnect", flush=True)
         if lost_at is not None and time.time() - lost_at > GRACE_S:
-            stop_session("телефон не вернулся")
+            stop_session("the phone did not come back")
             lost_at = None
 
         if session is not None:
             snap = session.snapshot()
             if snap["error"]:
-                print("ОШИБКА:", snap["error"], flush=True)
+                print("ERROR:", snap["error"], flush=True)
             for t in snap["turns"][shown:]:
                 alert = (not alerted) and t.risk >= th
                 alerted = alerted or alert
                 hub.send({"type": "turn", "i": t.idx + 1, "text": t.text, "risk": round(t.risk, 3),
                           "alert": alert, "threshold": round(th, 3), "flags": t.flags,
                           "latency_s": round(t.latency_s, 2), "t": round(t.end_s, 1)})
-                mark = "  <- ТРЕВОГА отправлена на телефон" if alert else ""
-                print(f"{t.idx + 1:3d} [{t.end_s:5.1f} с] риск {t.risk:4.0%} · через {t.latency_s:.1f} с | "
+                mark = "  <- ALARM sent to the phone" if alert else ""
+                print(f"{t.idx + 1:3d} [{t.end_s:5.1f} s] risk {t.risk:4.0%} · after {t.latency_s:.1f} s | "
                       f"{t.text[:80]}{mark}", flush=True)
             shown = len(snap["turns"])
 

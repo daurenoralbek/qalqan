@@ -11,53 +11,65 @@
    "turns": [
     {
      "speaker": "caller",
-     "text": "Алло, это техподдержка, звоню по сбою в вашем приложении."
+     "text": "Алло, это техподдержка, звоню по сбою в вашем приложении.",
+     "en": "Hello, this is tech support, I'm calling about a failure in your app."
     },
     {
      "speaker": "victim",
-     "text": "Да, жду мастера."
+     "text": "Да, жду мастера.",
+     "en": "Yes, I'm waiting for the technician."
     },
     {
      "speaker": "caller",
-     "text": "Чтобы вернуть деньги за двойное списание, нужно подключиться к вашему приложению."
+     "text": "Чтобы вернуть деньги за двойное списание, нужно подключиться к вашему приложению.",
+     "en": "To get your money back for the double charge, I need to connect to your app."
     },
     {
      "speaker": "caller",
-     "text": "Для вашего номера действует скидка 30% на подключение телеканалов."
+     "text": "Для вашего номера действует скидка 30% на подключение телеканалов.",
+     "en": "Your number has a 30% discount on adding TV channels."
     },
     {
      "speaker": "victim",
-     "text": "Подождите, я не совсем понимаю."
+     "text": "Подождите, я не совсем понимаю.",
+     "en": "Wait, I don't quite understand."
     },
     {
      "speaker": "caller",
-     "text": "Зайдите в мобильный банк, пока я подключён, я посмотрю, где ошибка."
+     "text": "Зайдите в мобильный банк, пока я подключён, я посмотрю, где ошибка.",
+     "en": "Go into your mobile banking while I'm connected, I'll see where the error is."
     },
     {
      "speaker": "caller",
-     "text": "Откройте приложение и продиктуйте девятизначный номер с экрана."
+     "text": "Откройте приложение и продиктуйте девятизначный номер с экрана.",
+     "en": "Open the app and read out the nine-digit number on the screen."
     },
     {
      "speaker": "victim",
-     "text": "В SMS написано никому не сообщать код..."
+     "text": "В SMS написано никому не сообщать код...",
+     "en": "The SMS says not to tell anyone the code..."
     },
     {
      "speaker": "victim",
-     "text": "Так..."
+     "text": "Так...",
+     "en": "Okay..."
     },
     {
      "speaker": "caller",
-     "text": "Если придут уведомления о списании — не пугайтесь, это тестовые операции."
+     "text": "Если придут уведомления о списании — не пугайтесь, это тестовые операции.",
+     "en": "If you get notifications about charges, don't worry, those are test transactions."
     },
     {
      "speaker": "victim",
-     "text": "А когда деньги вернутся?"
+     "text": "А когда деньги вернутся?",
+     "en": "And when will the money come back?"
     }
    ],
    "_selection": {
     "candidates": 2,
     "matching": 1
-   }
+   },
+   "title_en": "Tech support: a scammer takes over the phone (Russian)"
   },
   {
    "id": "QLK-H000093",
@@ -68,57 +80,70 @@
    "turns": [
     {
      "speaker": "caller",
-     "text": "Сәлеметсіз бе, Activ, интернет жылдамдығына шағым бойынша."
+     "text": "Сәлеметсіз бе, Activ, интернет жылдамдығына шағым бойынша.",
+     "en": "Hello, Activ here, about your complaint on internet speed."
     },
     {
      "speaker": "caller",
-     "text": "Қайырлы күн, Activ сервис қызметі, желіңіздегі байланыс сапасы бойынша."
+     "text": "Қайырлы күн, Activ сервис қызметі, желіңіздегі байланыс сапасы бойынша.",
+     "en": "Good afternoon, Activ service, about the connection quality on your line."
     },
     {
      "speaker": "victim",
-     "text": "Иә, сәлеметсіз бе, қалдырғанмын."
+     "text": "Иә, сәлеметсіз бе, қалдырғанмын.",
+     "en": "Yes, hello, I did leave a request."
     },
     {
      "speaker": "caller",
-     "text": "Шартыңызды көріп тұрмын, Караганда."
+     "text": "Шартыңызды көріп тұрмын, Караганда.",
+     "en": "I can see your contract, Karaganda."
     },
     {
      "speaker": "victim",
-     "text": "Сенбі жарайды."
+     "text": "Сенбі жарайды.",
+     "en": "Saturday works."
     },
     {
      "speaker": "caller",
-     "text": "Так, бір минут, жазып жатырмын."
+     "text": "Так, бір минут, жазып жатырмын.",
+     "en": "Okay, one minute, I'm writing it down."
     },
     {
      "speaker": "caller",
-     "text": "Медеуский район желісіндегі жұмыстарға байланысты жылдамдық төмендеді, таңға дейін қалпына келтіреді."
+     "text": "Медеуский район желісіндегі жұмыстарға байланысты жылдамдық төмендеді, таңға дейін қалпына келтіреді.",
+     "en": "The speed dropped because of works on the network in Medeu district; it will be restored by morning."
     },
     {
      "speaker": "caller",
-     "text": "Желіде үзіліс көріп тұрмын, шебер ертең оннан он екіге дейін келеді."
+     "text": "Желіде үзіліс көріп тұрмын, шебер ертең оннан он екіге дейін келеді.",
+     "en": "I see a break on the line; a technician will come tomorrow between ten and twelve."
     },
     {
      "speaker": "caller",
-     "text": "Телефонды қоймаңыз, желіні өз тарапымыздан тексеремін."
+     "text": "Телефонды қоймаңыз, желіні өз тарапымыздан тексеремін.",
+     "en": "Don't hang up, I'll check the line from our side."
     },
     {
      "speaker": "victim",
-     "text": "Жақсы, қайта орнатамын."
+     "text": "Жақсы, қайта орнатамын.",
+     "en": "Okay, I'll reconnect it."
     },
     {
      "speaker": "caller",
-     "text": "Өтінімді жабамын, мәселе қайталанса — қосымшада жаңасын ашыңыз."
+     "text": "Өтінімді жабамын, мәселе қайталанса — қосымшада жаңасын ашыңыз.",
+     "en": "I'm closing the request; if the problem comes back, open a new one in the app."
     },
     {
      "speaker": "caller",
-     "text": "Ешқандай бағдарлама орнатудың қажеті жоқ, бәрі біз жақта жұмыс істейді."
+     "text": "Ешқандай бағдарлама орнатудың қажеті жоқ, бәрі біз жақта жұмыс істейді.",
+     "en": "There's no need to install any program, everything works on our side."
     }
    ],
    "_selection": {
     "candidates": 2,
     "matching": 2
-   }
+   },
+   "title_en": "Tech support: a real call about the customer's request (Kazakh)"
   },
   {
    "id": "QLK-H000800",
@@ -129,45 +154,55 @@
    "turns": [
     {
      "speaker": "caller",
-     "text": "Сәлеметсіз бе, жеткізу қызметі, тапсырысыңыз бойынша."
+     "text": "Сәлеметсіз бе, жеткізу қызметі, тапсырысыңыз бойынша.",
+     "en": "Hello, delivery service, about your order."
     },
     {
      "speaker": "victim",
-     "text": "Иә, үйдемін."
+     "text": "Иә, үйдемін.",
+     "en": "Yes, I'm at home."
     },
     {
      "speaker": "caller",
-     "text": "Сәлемдеме күтіп жүрсіз бе? Жіберуші — интернет-дүкен."
+     "text": "Сәлемдеме күтіп жүрсіз бе? Жіберуші — интернет-дүкен.",
+     "en": "Are you expecting a parcel? The sender is an online store."
     },
     {
      "speaker": "victim",
-     "text": "Иә, бұл мен."
+     "text": "Иә, бұл мен.",
+     "en": "Yes, that's me."
     },
     {
      "speaker": "victim",
-     "text": "Көлік жүргізіп келемін, тезірек айтыңыз."
+     "text": "Көлік жүргізіп келемін, тезірек айтыңыз.",
+     "en": "I'm driving, tell me quickly."
     },
     {
      "speaker": "caller",
-     "text": "Жауап бергеніңізге рахмет: жеткізу ресми рәсімделген, тек растау қалды."
+     "text": "Жауап бергеніңізге рахмет: жеткізу ресми рәсімделген, тек растау қалды.",
+     "en": "Thank you for answering: the delivery is officially registered, only confirmation is left."
     },
     {
      "speaker": "caller",
-     "text": "Курьер шығып кетті, жақын минуттарда растау керек."
+     "text": "Курьер шығып кетті, жақын минуттарда растау керек.",
+     "en": "The courier has left, confirmation is needed in the next few minutes."
     },
     {
      "speaker": "victim",
-     "text": "Иә, желідемін."
+     "text": "Иә, желідемін.",
+     "en": "Yes, I'm on the line."
     },
     {
      "speaker": "caller",
-     "text": "Келген кодты айтыңыз, курьер терминалына енгіземін."
+     "text": "Келген кодты айтыңыз, курьер терминалына енгіземін.",
+     "en": "Tell me the code you received, I'll enter it into the courier's terminal."
     }
    ],
    "_selection": {
     "candidates": 1,
     "matching": 1
-   }
+   },
+   "title_en": "Delivery: a fake courier asks for the SMS code (Kazakh)"
   },
   {
    "id": "QLK-H000482",
@@ -178,41 +213,50 @@
    "turns": [
     {
      "speaker": "caller",
-     "text": "Сәлеметсіз бе, Максим Литвинов, Beeline абоненттерді қорғау қызметі."
+     "text": "Сәлеметсіз бе, Максим Литвинов, Beeline абоненттерді қорғау қызметі.",
+     "en": "Hello, this is Maxim Litvinov, Beeline subscriber protection service."
     },
     {
      "speaker": "victim",
-     "text": "Да, слушаю, а что случилось?"
+     "text": "Да, слушаю, а что случилось?",
+     "en": "Yes, I'm listening, what happened?"
     },
     {
      "speaker": "caller",
-     "text": "Ничего подтверждать по телефону не нужно, просто скажите: вы меняли SIM или нет?"
+     "text": "Ничего подтверждать по телефону не нужно, просто скажите: вы меняли SIM или нет?",
+     "en": "You don't need to confirm anything by phone, just tell me: did you change your SIM or not?"
     },
     {
      "speaker": "caller",
-     "text": "Жеке келмей-ақ SIM ауыстыруға тегін тыйым қоса аламыз."
+     "text": "Жеке келмей-ақ SIM ауыстыруға тегін тыйым қоса аламыз.",
+     "en": "We can add a free ban on SIM replacement without you coming in person."
     },
     {
      "speaker": "caller",
-     "text": "Жаппай SMS жіберілуде, бірақ кодты айтпасаңыз қауіпті емес."
+     "text": "Жаппай SMS жіберілуде, бірақ кодты айтпасаңыз қауіпті емес.",
+     "en": "Mass SMS messages are being sent, but it's not dangerous if you don't share the code."
     },
     {
      "speaker": "victim",
-     "text": "Нет, не менял, заблокируйте заявку."
+     "text": "Нет, не менял, заблокируйте заявку.",
+     "en": "No, I didn't change it, block the request."
     },
     {
      "speaker": "caller",
-     "text": "Хабарламалар жалғаса берсе, елемеңіз."
+     "text": "Хабарламалар жалғаса берсе, елемеңіз.",
+     "en": "If the messages continue, ignore them."
     },
     {
      "speaker": "victim",
-     "text": "Спасибо, что предупредили."
+     "text": "Спасибо, что предупредили.",
+     "en": "Thank you for warning me."
     }
    ],
    "_selection": {
     "candidates": 2,
     "matching": 2
-   }
+   },
+   "title_en": "Mobile operator: a real security notice (Kazakh / Russian)"
   }
  ]
 }

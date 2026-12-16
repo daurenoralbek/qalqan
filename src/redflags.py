@@ -190,9 +190,34 @@ def risk_from_flags(flags: List[str]) -> float:
     return round(1.0 - p, 4)
 
 
-def explain(flags: List[str]) -> List[str]:
+EXPLAIN_EN: Dict[str, str] = {
+    "sms_code_request": "Asks for the code from an SMS",
+    "safe_account": "Offers a transfer to a \"safe account\"",
+    "remote_access_request": "Asks to install a remote-access app",
+    "screen_share_request": "Asks you to share your screen",
+    "keep_line_open": "Demands that you don't hang up",
+    "secrecy_demand": "Demands that you tell no one",
+    "actor_handoff": "Hands the call over to an \"officer\"",
+    "guaranteed_returns": "Promises risk-free profit",
+    "unrequested_loan": "Mentions a loan you did not take",
+    "time_pressure": "Artificial time pressure",
+    "credential_harvesting": "Asks for card or ID details",
+    "unsolicited_link": "Sends a link you did not ask for",
+    "no_callback_possible": "Claims you cannot call back",
+    "emotional_urgency": "Emotional pressure and urgency",
+    "exit_fee_trap": "Demands a fee to withdraw your profit",
+    "scarcity_pressure": "\"Few places left, decide now\"",
+    "service_disconnection_threat": "Threatens to cut off a service",
+    "device_lockout": "Warns that your device will be blocked",
+    "benefit_lure": "Promises a payment or benefit",
+    "manufactured_urgency": "Urgency created by the callers themselves",
+}
+
+
+def explain(flags: List[str], lang: str = "en") -> List[str]:
     """Человекочитаемое объяснение для интерфейса."""
-    return [EXPLAIN_RU.get(f, f) for f in flags]
+    table = EXPLAIN_EN if lang == "en" else EXPLAIN_RU
+    return [table.get(f, f) for f in flags]
 
 
 class RuleBaseline:

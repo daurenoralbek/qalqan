@@ -52,12 +52,12 @@ class MainActivity : Activity() {
             Button(this).apply { text = s; isAllCaps = false; setOnClickListener { onClick() } }
                 .also { col.addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)) }
 
-        text("Қалқан", 28f, true, 0xFF1C2A4A.toInt())
-        text("Во время звонка слушает разговор (включите громкую связь), модель на ноутбуке " +
-            "оценивает риск, и при опасности приходит уведомление.", 14f, color = 0xFF52514E.toInt())
+        text("Qalqan", 28f, true, 0xFF1C2A4A.toInt())
+        text("During a call it listens to the conversation (turn on speakerphone), the model on the laptop " +
+            "estimates the risk, and you get a notification if the call looks like a scam.", 14f, color = 0xFF52514E.toInt())
 
-        text("1. Адрес ноутбука", 17f, true)
-        text("Его печатает на ноутбуке команда python demo/phone_server.py. Телефон и ноутбук — в одной сети Wi-Fi.",
+        text("1. Laptop address", 17f, true)
+        text("It is printed on the laptop by python demo/phone_server.py. The phone and the laptop must be on the same Wi-Fi.",
             13f, color = 0xFF52514E.toInt())
         val url = EditText(this).apply {
             setText(Prefs.url(this@MainActivity))
@@ -65,27 +65,27 @@ class MainActivity : Activity() {
             isSingleLine = true
         }
         col.addView(url, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        button("Сохранить адрес") {
+        button("Save address") {
             Prefs.setUrl(this, url.text.toString().trim())
-            Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
         }
 
-        text("2. Разрешения", 17f, true)
-        button("Дать разрешения: микрофон, телефон, уведомления") { askPermissions() }
-        button("Не ограничивать работу в фоне (батарея)") { openBattery() }
+        text("2. Permissions", 17f, true)
+        button("Grant permissions: microphone, phone, notifications") { askPermissions() }
+        button("Allow running in the background (battery)") { openBattery() }
 
-        text("3. Служба специальных возможностей", 17f, true)
-        text("Настройки → Специальные возможности → Загруженные службы → Қалқан → Включить. " +
-            "Если переключатель серый: Настройки → Приложения → Қалқан → ⋮ → «Разрешить ограниченные настройки». " +
-            "На OPPO также: Приложения → Қалқан → Автозапуск — включить.",
+        text("3. Accessibility service", 17f, true)
+        text("Settings → Accessibility → Downloaded apps → Qalqan → On. " +
+            "If the switch is greyed out: Settings → Apps → Qalqan → ⋮ → \"Allow restricted settings\". " +
+            "On OPPO also: Apps → Qalqan → Auto launch → On.",
             13f, color = 0xFF52514E.toInt())
-        button("Открыть специальные возможности") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        button("Открыть настройки приложения") {
+        button("Open accessibility settings") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        button("Open app settings") {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
 
-        text("Источник звука", 17f, true)
-        text("Если во время звонка уровень звука ниже −80 дБ (тишина), выберите другой источник.",
+        text("Audio source", 17f, true)
+        text("If the level stays below −80 dB (silence) during a call, choose another source.",
             13f, color = 0xFF52514E.toInt())
         val group = RadioGroup(this)
         val current = Prefs.source(this)
@@ -97,10 +97,10 @@ class MainActivity : Activity() {
         group.setOnCheckedChangeListener { _, id -> Prefs.setSource(this, id - 1000) }
         col.addView(group)
 
-        text("4. Проверка без звонка", 17f, true)
-        manual = button("Проверить связь с ноутбуком") { toggleManual() }
+        text("4. Test without a call", 17f, true)
+        manual = button("Test the connection to the laptop") { toggleManual() }
 
-        text("Состояние", 17f, true)
+        text("Status", 17f, true)
         status = text("", 14f).apply { setTextColor(Color.BLACK) }
 
         setContentView(ScrollView(this).apply { addView(col) })
@@ -121,37 +121,37 @@ class MainActivity : Activity() {
         val svc = CallGuardService.instance
         val enabled = svc != null || serviceEnabledInSettings()
         val lines = mutableListOf<String>()
-        lines += "Служба: " + if (svc != null) "включена" else if (enabled) "включается…" else "ВЫКЛЮЧЕНА (шаг 3)"
-        lines += "Статус: ${State.status}"
+        lines += "Service: " + if (svc != null) "on" else if (enabled) "starting…" else "OFF (step 3)"
+        lines += "Status: ${State.status}"
         if (State.streaming) {
-            lines += "Связь с ноутбуком: " + if (State.connected) "есть" else "нет"
-            lines += "Уровень звука: %.0f дБ%s".format(State.levelDb, if (State.levelDb < -80) " — тишина!" else "")
+            lines += "Laptop connection: " + if (State.connected) "yes" else "no"
+            lines += "Audio level: %.0f dB%s".format(State.levelDb, if (State.levelDb < -80) " — silence!" else "")
             if (State.lastRisk >= 0) {
-                lines += "Реплик: ${State.turns} · риск сейчас: ${(State.lastRisk * 100).toInt()}%" +
-                    if (State.alerted) " · ТРЕВОГА" else ""
-                lines += "«${State.lastText.take(90)}»"
+                lines += "Turns: ${State.turns} · risk now: ${(State.lastRisk * 100).toInt()}%" +
+                    if (State.alerted) " · ALARM" else ""
+                lines += "\u201C${State.lastText.take(90)}\u201D"
             }
         }
         status.text = lines.joinToString("\n")
-        manual.text = if (svc?.isStreaming == true) "Остановить" else "Проверить связь с ноутбуком"
+        manual.text = if (svc?.isStreaming == true) "Stop" else "Test the connection to the laptop"
         ui.postDelayed(::tick, 500)
     }
 
     private fun toggleManual() {
         val svc = CallGuardService.instance
         if (svc == null) {
-            Toast.makeText(this, "Сначала включите службу (шаг 3)", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Turn on the service first (step 3)", Toast.LENGTH_LONG).show()
             return
         }
-        if (svc.isStreaming) svc.stopStreaming("проверка окончена · ждёт звонка")
-        else svc.startStreaming("проверка без звонка")
+        if (svc.isStreaming) svc.stopStreaming("test finished · waiting for a call")
+        else svc.startStreaming("test without a call")
     }
 
     private fun askPermissions() {
         val want = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_PHONE_STATE)
         if (Build.VERSION.SDK_INT >= 33) want += Manifest.permission.POST_NOTIFICATIONS
         val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isEmpty()) Toast.makeText(this, "Все разрешения уже есть", Toast.LENGTH_SHORT).show()
+        if (missing.isEmpty()) Toast.makeText(this, "All permissions are already granted", Toast.LENGTH_SHORT).show()
         else requestPermissions(missing.toTypedArray(), 1)
     }
 

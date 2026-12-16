@@ -74,7 +74,7 @@ class Hub:
 
     async def _handler(self, ws):
         if self._ws is not None:            # новая вкладка вытесняет старую
-            await self._ws.close(code=4000, reason="открыта другая вкладка")
+            await self._ws.close(code=4000, reason="another tab opened")
         self._ws, self.connected = ws, True
         resampler, rate = None, SR
         try:
@@ -173,11 +173,11 @@ _WIDGET = """
 <style>body{margin:0;overflow:hidden;font-family:'Source Sans Pro',sans-serif;font-size:14px;color:#31333f}</style>
 <div id="w" data-loaded="">
   <button id="b" style="padding:5px 12px;border-radius:8px;border:1px solid #c9c8c2;background:#fff;
-          cursor:pointer;font-size:14px;white-space:nowrap">🎙 Включить микрофон</button>
+          cursor:pointer;font-size:14px;white-space:nowrap">🎙 Turn on microphone</button>
   <div style="margin-top:8px;height:6px;background:#e9e8e4;border-radius:3px;overflow:hidden">
     <div id="lv" style="height:6px;width:0;background:#2a78d6"></div></div>
   <div id="s" style="margin-top:4px;color:#52514e;font-size:12px;white-space:nowrap;overflow:hidden;
-       text-overflow:ellipsis">выключен</div>
+       text-overflow:ellipsis">off</div>
 </div>
 <script>
 const WS_URL = __WS_URL__;
@@ -190,14 +190,14 @@ async function start() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1,
       echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
-  } catch (e) { say("нет доступа к микрофону: " + e.name); return; }
+  } catch (e) { say("no microphone access: " + e.name); return; }
   try { ctx = new AudioContext({sampleRate: 16000}); src = ctx.createMediaStreamSource(stream); }
   catch (e) { if (ctx) ctx.close(); ctx = new AudioContext(); src = ctx.createMediaStreamSource(stream); }
   ws = new WebSocket(WS_URL);
   ws.binaryType = "arraybuffer";
-  ws.onopen = () => { ws.send(JSON.stringify({rate: ctx.sampleRate})); say("передаю звук на сервер"); };
-  ws.onclose = e => { say(e.code === 4000 ? "открыта другая вкладка" : "соединение закрыто"); stop(false); };
-  ws.onerror = () => say("сервер звука недоступен");
+  ws.onopen = () => { ws.send(JSON.stringify({rate: ctx.sampleRate})); say("sending audio to the server"); };
+  ws.onclose = e => { say(e.code === 4000 ? "another tab opened" : "connection closed"); stop(false); };
+  ws.onerror = () => say("audio server unavailable");
   node = ctx.createScriptProcessor(1024, 1, 1);
   node.onaudioprocess = e => {
     const x = e.inputBuffer.getChannelData(0);
@@ -208,7 +208,7 @@ async function start() {
     if (ws && ws.readyState === 1 && ws.bufferedAmount < 1 << 20) { ws.send(b.buffer); sent++; }
   };
   src.connect(node); node.connect(ctx.destination);   // выход — нули, эха нет
-  $("b").textContent = "■ Выключить микрофон";
+  $("b").textContent = "■ Turn off microphone";
 }
 
 function stop(closeWs = true) {
@@ -217,8 +217,8 @@ function stop(closeWs = true) {
   if (ctx) ctx.close();
   if (closeWs && ws) ws.close();
   node = src = stream = ctx = null; if (closeWs) ws = null;
-  $("lv").style.width = "0"; $("b").textContent = "🎙 Включить микрофон";
-  if (closeWs) say("выключен");
+  $("lv").style.width = "0"; $("b").textContent = "🎙 Turn on microphone";
+  if (closeWs) say("off");
 }
 
 $("b").onclick = () => (ctx ? stop() : start());

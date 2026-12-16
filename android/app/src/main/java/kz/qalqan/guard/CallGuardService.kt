@@ -23,7 +23,7 @@ class CallGuardService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         Notifier.channels(this)
-        State.status = "ждёт звонка"
+        State.status = "waiting for a call"
         registerCallState()
     }
 
@@ -31,10 +31,10 @@ class CallGuardService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        stopStreaming("служба выключена")
+        stopStreaming("service is off")
         unregisterCallState()
         instance = null
-        State.status = "служба выключена"
+        State.status = "service is off"
         super.onDestroy()
     }
 
@@ -42,7 +42,7 @@ class CallGuardService : AccessibilityService() {
     fun registerCallState() {
         if (callback != null) return
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
-            State.status = "нет разрешения «Телефон» — откройте Қалқан и дайте разрешения"
+            State.status = "no Phone permission — open Qalqan and grant permissions"
             return
         }
         val t = getSystemService(TelephonyManager::class.java) ?: return
@@ -63,7 +63,7 @@ class CallGuardService : AccessibilityService() {
             t.listen(l, PhoneStateListener.LISTEN_CALL_STATE)
             callback = l
         }
-        State.status = "ждёт звонка"
+        State.status = "waiting for a call"
     }
 
     private fun unregisterCallState() {
@@ -77,16 +77,16 @@ class CallGuardService : AccessibilityService() {
 
     private fun onCall(state: Int, number: String?) {
         when (state) {
-            TelephonyManager.CALL_STATE_RINGING -> State.status = "входящий звонок — включусь, когда ответите"
+            TelephonyManager.CALL_STATE_RINGING -> State.status = "incoming call — will start when you answer"
             TelephonyManager.CALL_STATE_OFFHOOK -> startStreaming(number)
-            TelephonyManager.CALL_STATE_IDLE -> stopStreaming("звонок окончен · ждёт звонка")
+            TelephonyManager.CALL_STATE_IDLE -> stopStreaming("call ended · waiting for a call")
         }
     }
 
     fun startStreaming(number: String?) {
         if (streamer != null) return
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            State.status = "нет разрешения «Микрофон»"
+            State.status = "no Microphone permission"
             return
         }
         State.streaming = true
@@ -94,16 +94,16 @@ class CallGuardService : AccessibilityService() {
         State.lastRisk = -1.0
         State.lastText = ""
         State.alerted = false
-        State.status = "подключаюсь к ноутбуку…"
+        State.status = "connecting to the laptop…"
         try {   // постоянное уведомление; на части прошивок без него микрофон в фоне молчит
-            val n = Notifier.listening(this, "подключаюсь к ноутбуку…")
+            val n = Notifier.listening(this, "connecting to the laptop…")
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(Notifier.ID_LISTEN, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             } else {
                 startForeground(Notifier.ID_LISTEN, n)
             }
         } catch (_: Exception) {
-            Notifier.updateListening(this, "подключаюсь к ноутбуку…")
+            Notifier.updateListening(this, "connecting to the laptop…")
         }
         streamer = Streamer(Prefs.url(this), Prefs.source(this), number, ::onServerMessage).also { it.start() }
     }
@@ -130,7 +130,7 @@ class CallGuardService : AccessibilityService() {
         State.lastRisk = risk
         State.lastText = text
         State.turns = m.optInt("i", State.turns + 1)
-        Notifier.updateListening(this, "Риск ${(risk * 100).toInt()}% · реплика ${State.turns}")
+        Notifier.updateListening(this, "Risk ${(risk * 100).toInt()}% · turn ${State.turns}")
         if (m.optBoolean("alert") && !State.alerted) {
             State.alerted = true
             Notifier.alert(this, risk, text)

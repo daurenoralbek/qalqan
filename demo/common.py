@@ -26,7 +26,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"   # детектор: 15
 C_MODEL, C_RULES, C_MUTED, C_TEXT2 = "#2a78d6", "#eb6834", "#8a8983", "#52514e"
 
 
-@st.cache_resource(show_spinner="Загружаю модель…")
+@st.cache_resource(show_spinner="Loading the model…")
 def load():
     torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
     model, tok, meta = D.load_trained(MODEL_DIR, device=DEVICE)
@@ -54,32 +54,32 @@ def risk_chart(turns, model_r, rules_r, th, action_idx, show_rules, height=320):
     rows = []
     for i, t in enumerate(turns):
         snippet = (t["text"][:70] + "…") if len(t["text"]) > 70 else t["text"]
-        rows.append({"Реплика": i + 1, "Риск": model_r[i], "Кривая": "Модель", "Текст": snippet})
+        rows.append({"Turn": i + 1, "Risk": model_r[i], "Curve": "Model", "Text": snippet})
         if show_rules:
-            rows.append({"Реплика": i + 1, "Риск": rules_r[i], "Кривая": "Правила", "Текст": snippet})
+            rows.append({"Turn": i + 1, "Risk": rules_r[i], "Curve": "Keyword rules", "Text": snippet})
     df = pd.DataFrame(rows)
-    domain = ["Модель", "Правила"] if show_rules else ["Модель"]
-    color = alt.Color("Кривая:N", scale=alt.Scale(domain=domain, range=[C_MODEL, C_RULES][:len(domain)]),
+    domain = ["Model", "Keyword rules"] if show_rules else ["Model"]
+    color = alt.Color("Curve:N", scale=alt.Scale(domain=domain, range=[C_MODEL, C_RULES][:len(domain)]),
                       legend=alt.Legend(orient="top", title=None, labelColor=C_TEXT2))
-    x = alt.X("Реплика:Q", axis=alt.Axis(tickMinStep=1, format="d", title="Реплика"),
+    x = alt.X("Turn:Q", axis=alt.Axis(tickMinStep=1, format="d", title="Turn"),
               scale=alt.Scale(domain=[1, max(len(turns), 2)]))
-    y = alt.Y("Риск:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format=".0%", title="Риск"))
-    tip = [alt.Tooltip("Кривая:N"), alt.Tooltip("Реплика:Q"), alt.Tooltip("Риск:Q", format=".0%"),
-           alt.Tooltip("Текст:N")]
+    y = alt.Y("Risk:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format=".0%", title="Risk"))
+    tip = [alt.Tooltip("Curve:N"), alt.Tooltip("Turn:Q"), alt.Tooltip("Risk:Q", format=".0%"),
+           alt.Tooltip("Text:N")]
     base = alt.Chart(df)
     lines = base.mark_line(strokeWidth=2, interpolate="monotone").encode(x=x, y=y, color=color)
     pts = base.mark_circle(size=70, opacity=1).encode(x=x, y=y, color=color, tooltip=tip)
     hit = base.mark_circle(size=500, opacity=0).encode(x=x, y=y, tooltip=tip)   # цель наведения больше метки
-    last = df[df["Реплика"] == df["Реплика"].max()]
+    last = df[df["Turn"] == df["Turn"].max()]
     labels = alt.Chart(last).mark_text(align="left", dx=8, fontSize=12, color=C_TEXT2).encode(
-        x=x, y=y, text="Кривая:N")
+        x=x, y=y, text="Curve:N")
     layers = [lines, pts, hit, labels]
-    rule_df = pd.DataFrame({"y": [th], "t": [f"порог модели {th:.0%}"]})
+    rule_df = pd.DataFrame({"y": [th], "t": [f"model threshold {th:.0%}"]})
     layers.append(alt.Chart(rule_df).mark_rule(strokeDash=[4, 4], color=C_MUTED).encode(y="y:Q"))
     layers.append(alt.Chart(rule_df).mark_text(align="left", dy=-7, x=4, fontSize=11, color=C_TEXT2)
                   .encode(y="y:Q", text="t:N"))
     if action_idx is not None and 0 <= action_idx < len(turns):
-        act = pd.DataFrame({"x": [action_idx + 1], "t": ["запрос кода / перевода"]})
+        act = pd.DataFrame({"x": [action_idx + 1], "t": ["request for code / transfer"]})
         layers.append(alt.Chart(act).mark_rule(color=C_MUTED).encode(x="x:Q"))
         layers.append(alt.Chart(act).mark_text(align="right", dx=-5, y=10, fontSize=11, color=C_TEXT2)
                       .encode(x="x:Q", text="t:N"))

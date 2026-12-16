@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Қалқан</string>
-    <string name="service_label">Қалқан — защита во время звонка</string>
-    <string name="service_description">Во время телефонного звонка Қалқан слушает разговор через микрофон (включите громкую связь), передаёт звук на ваш компьютер с моделью и показывает уведомление, если звонок похож на мошеннический. Звук не сохраняется. Содержимое экрана служба не читает.</string>
+    <string name="app_name">Qalqan</string>
+    <string name="service_label">Qalqan — protection during calls</string>
+    <string name="service_description">During a phone call Qalqan listens to the conversation through the microphone (turn on speakerphone), sends the audio to your computer running the model and shows a notification if the call looks like a scam. Audio is not stored. The service does not read the screen.</string>
 </resources>

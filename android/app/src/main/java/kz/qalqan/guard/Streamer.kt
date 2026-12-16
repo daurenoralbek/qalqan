@@ -60,13 +60,13 @@ class Streamer(
         val req = try {
             Request.Builder().url(url).build()
         } catch (e: IllegalArgumentException) {
-            State.status = "неверный адрес сервера: $url"
+            State.status = "invalid server address: $url"
             return
         }
         ws = client.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 State.connected = true
-                State.status = "слушаю звонок · связь с ноутбуком есть"
+                State.status = "listening to the call · connected to the laptop"
                 webSocket.send(JSONObject().put("rate", SR).put("client", "android").toString())
                 webSocket.send(JSONObject()
                     .put("event", if (opened) "call_resume" else "call_start")
@@ -84,7 +84,7 @@ class Streamer(
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 State.connected = false
                 if (!running) return
-                State.status = "нет связи с ноутбуком (${t.javaClass.simpleName}) — повторяю…"
+                State.status = "no connection to the laptop (${t.javaClass.simpleName}) — retrying…"
                 main.postDelayed({ if (running) connect() }, 2000)
             }
 
@@ -101,11 +101,11 @@ class Streamer(
             AudioRecord(audioSource, SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
                 max(minBuf, BLOCK * 2 * 8))
         } catch (e: Exception) {
-            State.status = "микрофон недоступен: ${e.message}"
+            State.status = "microphone unavailable: ${e.message}"
             return
         }
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
-            State.status = "микрофон не открылся (источник $audioSource) — выберите другой источник"
+            State.status = "microphone did not open (source $audioSource) — choose another source"
             rec.release()
             return
         }
@@ -140,7 +140,7 @@ class Streamer(
 
 /** Состояние для экрана приложения (служба и экран — в одном процессе). */
 object State {
-    @Volatile var status = "служба выключена"
+    @Volatile var status = "service is off"
     @Volatile var connected = false
     @Volatile var streaming = false
     @Volatile var levelDb = -120.0
