@@ -135,7 +135,7 @@ the neural model's own decision to specific words (e.g. integrated gradients) is
 
 ### 3.1 Training data: a synthetic corpus without personal data
 
-Real call recordings of bank clients cannot be published, so the corpus is generated from a hand-built
+Real call recordings of bank clients cannot be published, so the corpus is generated from a documented
 taxonomy (`data/taxonomy/`), following the approach of TeleAntiFraud-28k:
 
 - **11 scam scenarios**, each tied to an official 2026 warning by a Kazakhstani authority (National
@@ -146,7 +146,8 @@ taxonomy (`data/taxonomy/`), following the approach of TeleAntiFraud-28k:
 - **11 legitimate scenarios on the same topics** (a real bank call, a real courier, a real HR call…) —
   the model must learn the manipulation, not the topic.
 - **2,501 phrasings** (1,410 Russian, 1,091 Kazakh) in 364 pools; dialogues in Russian, Kazakh and
-  mixed speech.
+  mixed speech. The phrasings were written with the help of an LLM (Claude) from the stage intents and
+  public descriptions of the schemes; the Kazakh part has not yet been proofread by a native speaker.
 - **5,000 dialogues**: 3,400 train / 600 validation / 1,000 held-out test (500 scam, 500 legitimate).
 
 ### 3.2 Guarding against shortcut learning
@@ -305,7 +306,7 @@ Other ways to run it:
   during a call; whether another phone's firmware releases the audio has to be checked on that phone.
 
 Reproducing the experiments — corpus generation, checks, training on Kaggle, evaluation — is described
-step by step in the [dataset card](docs/dataset_card.md) (in Russian).
+step by step in the [dataset card](docs/dataset_card.md), which also holds the full methodology and all result tables.
 
 ## 7. Repository structure
 
@@ -326,6 +327,7 @@ docs/             dataset card (full methodology), demo screenshots
 
 - **Synthetic training data.** It reproduces documented schemes but not live speech with interruptions,
   noise and unfinished sentences.
+- **Kazakh phrasings are not proofread** by a native speaker and may contain unnatural wording.
 - **No real Kazakh scam recordings exist publicly.** The Kazakh evaluation uses machine translations of
   real calls.
 - **The threshold does not transfer** from synthetic to real calls; it must be calibrated on a bank's data.
