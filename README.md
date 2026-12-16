@@ -18,6 +18,23 @@ scam and explains which manipulation tactic it heard.
 | **Data** | 5,000 synthetic dialogues built from official 2026 fraud warnings (no personal data); evaluation on **1,102 real calls** from 5 external test sets |
 | **Key results** | Real calls: ROC AUC **0.67–0.91** vs 0.50 for keyword rules · Held-out test: alarm before the code request in **85%** of detected scams (rules: 36%) · **1.1 s** from the end of a phrase to the risk on screen on a laptop CPU, 0.85 s on a GPU |
 
+### Demo
+
+**A scam call** — a fake "tech support" caller (Russian). The model (blue) crosses the alarm threshold
+at turn 3, three turns before the caller asks the victim to read out a code; the keyword rules (orange)
+react only later. The dashed vertical line marks the request for the code.
+
+![Scam call: the model raises the alarm at turn 3, before the request for the code](docs/images/demo_scam_call.png)
+
+**A legitimate call** — a real internet-provider support call, in Kazakh. The model's risk falls as the
+conversation turns out to be ordinary, while the keyword rules raise a false alarm on the phrase
+"don't hang up".
+
+![Legitimate call: the model stays calm, the keyword rules raise a false alarm](docs/images/demo_legit_call.png)
+
+Both dialogues come from the held-out test set: the model never saw these phrasings. The interface is in
+Russian, the language of the target users.
+
 ---
 
 ## 1. Problem
@@ -260,7 +277,7 @@ see the same schemes the benefit disappears — the gain comes from banks having
 | Translation for external tests | Meta NLLB-200 (CTranslate2), ISSAI KazLLM-1.0-8B (llama.cpp) |
 | Training & benchmarks | Kaggle and Google Colab (Tesla T4) |
 | Demo | Streamlit, WebSocket audio streaming, Cloudflare tunnel (Colab) |
-| Mobile | Android app in Kotlin (accessibility service + OkHttp WebSocket), experimental |
+| Mobile | Android app in Kotlin (accessibility service + OkHttp WebSocket) |
 
 ## 6. Try it
 
@@ -281,12 +298,11 @@ Other ways to run it:
 
 - **Google Colab on a GPU:** `python colab/make_colab.py` builds a notebook and an app archive; the
   notebook prints a public link to the app (see `colab/`).
-- **Android phone (experimental):** `python demo/phone_server.py` on the laptop and the app in `android/`
-  on the phone. When a call is answered, the app streams the audio to the laptop and shows a notification
-  when the risk crosses the threshold. The server side was tested end to end with a simulated phone
-  client, and on the Android emulator the app detected an incoming call and connected to the laptop. It
-  has not yet been tested on a real phone: whether a phone's firmware releases microphone audio during a
-  call has to be checked on that phone.
+- **Android phone:** `python demo/phone_server.py` on the laptop and the app in `android/` on the phone.
+  When a call is answered, the app streams the audio to the laptop over Wi-Fi and shows a notification
+  when the risk crosses the threshold. Tested on a real phone (OPPO A78 5G, speakerphone). It relies on
+  an accessibility service, because Android gives ordinary apps silence instead of microphone audio
+  during a call; whether another phone's firmware releases the audio has to be checked on that phone.
 
 Reproducing the experiments — corpus generation, checks, training on Kaggle, evaluation — is described
 step by step in the [dataset card](docs/dataset_card.md) (in Russian).
